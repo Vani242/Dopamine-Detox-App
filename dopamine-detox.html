@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DETOX — Reclaim Your Mind</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --surface: #111116;
+    --surface2: #18181f;
+    --border: #2a2a35;
+    --accent: #c8f060;
+    --accent2: #60f0c8;
+    --muted: #4a4a5a;
+    --text: #e8e8f0;
+    --text-dim: #7a7a8a;
+    --danger: #f06060;
+    --warn: #f0c060;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 40px 24px 80px; }
+
+  /* Header */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 48px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.4rem;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+  .logo span { color: var(--accent); }
+
+  .tagline {
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  .streak-badge {
+    text-align: right;
+  }
+  .streak-num {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2.8rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .streak-label {
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  /* Section titles */
+  .section-title {
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Timer Block */
+  .timer-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 32px;
+    margin-bottom: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .timer-block::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s ease;
+  }
+  .timer-block.active::before { transform: scaleX(1); }
+
+  .timer-display {
+    font-family: 'DM Serif Display', serif;
+    font-size: 5rem;
+    letter-spacing: -3px;
+    text-align: center;
+    color: var(--text);
+    line-height: 1;
+    margin: 12px 0 20px;
+    transition: color 0.3s;
+  }
+  .timer-display.running { color: var(--accent); }
+
+  .timer-presets {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .preset-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    padding: 6px 14px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+  .preset-btn:hover, .preset-btn.active {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(200,240,96,0.05);
+  }
+
+  .timer-controls {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0a0a0c;
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    padding: 12px 32px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+  .btn-primary:hover { background: #d8ff70; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-ghost {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    padding: 12px 24px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+  .btn-ghost:hover { border-color: var(--text-dim); color: var(--text); }
+
+  .timer-mode {
+    text-align: center;
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  /* Progress bar */
+  .progress-wrap {
+    height: 3px;
+    background: var(--border);
+    margin-top: 20px;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width 1s linear;
+    border-radius: 2px;
+  }
+
+  /* Triggers checklist */
+  .triggers-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 28px;
+  }
+
+  .trigger-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+  .trigger-item:hover { border-color: var(--muted); }
+  .trigger-item.blocked {
+    border-color: var(--danger);
+    background: rgba(240,96,96,0.05);
+  }
+  .trigger-item.blocked .trigger-name { color: var(--danger); text-decoration: line-through; }
+
+  .trigger-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--border);
+    flex-shrink: 0;
+    transition: background 0.2s;
+  }
+  .trigger-item.blocked .trigger-dot { background: var(--danger); }
+
+  .trigger-name {
+    font-size: 0.72rem;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+    transition: color 0.2s;
+  }
+
+  /* Intentions */
+  .intentions-list { margin-bottom: 28px; }
+
+  .intention-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .intention-item:hover { border-color: var(--muted); }
+  .intention-item.done { opacity: 0.4; }
+  .intention-item.done .intention-text { text-decoration: line-through; color: var(--text-dim); }
+
+  .check-box {
+    width: 16px; height: 16px;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem;
+    color: var(--accent);
+    transition: all 0.15s;
+  }
+  .intention-item.done .check-box { background: rgba(200,240,96,0.1); border-color: var(--accent); }
+
+  .intention-text { font-size: 0.78rem; letter-spacing: 0.03em; flex: 1; }
+
+  .add-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .add-input {
+    flex: 1;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.15s;
+    letter-spacing: 0.03em;
+  }
+  .add-input::placeholder { color: var(--muted); }
+  .add-input:focus { border-color: var(--accent); }
+
+  .btn-add {
+    background: none;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 10px 18px;
+    cursor: pointer;
+    letter-spacing: 0.1em;
+    transition: all 0.15s;
+  }
+  .btn-add:hover { background: rgba(200,240,96,0.1); }
+
+  /* Journal */
+  .journal-area {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    width: 100%;
+    min-height: 100px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    padding: 16px;
+    resize: vertical;
+    outline: none;
+    letter-spacing: 0.03em;
+    line-height: 1.7;
+    transition: border-color 0.15s;
+    margin-bottom: 8px;
+  }
+  .journal-area::placeholder { color: var(--muted); }
+  .journal-area:focus { border-color: var(--accent); }
+  .journal-save {
+    font-size: 0.6rem;
+    color: var(--text-dim);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-align: right;
+    transition: color 0.15s;
+  }
+  .journal-save:hover { color: var(--accent); }
+  .journal-save.saved { color: var(--accent); }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .stat-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 18px 16px;
+    text-align: center;
+  }
+  .stat-val {
+    font-family: 'DM Serif Display', serif;
+    font-size: 2rem;
+    color: var(--accent);
+    line-height: 1;
+  }
+  .stat-lbl {
+    font-size: 0.58rem;
+    color: var(--text-dim);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--accent);
+    color: #0a0a0c;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 12px 24px;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Bell animation */
+  @keyframes pulse-accent {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(200,240,96,0.3); }
+    50% { box-shadow: 0 0 0 12px rgba(200,240,96,0); }
+  }
+  .timer-block.active { animation: pulse-accent 2s ease infinite; }
+
+  @media (max-width: 500px) {
+    .triggers-grid { grid-template-columns: 1fr; }
+    .timer-display { font-size: 3.5rem; }
+    .stats-row { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header>
+    <div>
+      <div class="logo">DE<span>TOX</span></div>
+      <div class="tagline">Reclaim your attention</div>
+    </div>
+    <div class="streak-badge">
+      <div class="streak-num" id="streakNum">0</div>
+      <div class="streak-label">day streak</div>
+    </div>
+  </header>
+
+  <!-- Stats -->
+  <div class="section-title">Today's signal</div>
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-val" id="sessionsVal">0</div>
+      <div class="stat-lbl">Sessions</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="minutesVal">0</div>
+      <div class="stat-lbl">Min focused</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-val" id="blockedVal">0</div>
+      <div class="stat-lbl">Triggers off</div>
+    </div>
+  </div>
+
+  <!-- Timer -->
+  <div class="section-title">Focus session</div>
+  <div class="timer-block" id="timerBlock">
+    <div class="timer-mode" id="timerMode">DEEP WORK</div>
+    <div class="timer-display" id="timerDisplay">25:00</div>
+    <div class="timer-presets">
+      <button class="preset-btn active" onclick="setPreset(25,'DEEP WORK',this)">25 min</button>
+      <button class="preset-btn" onclick="setPreset(45,'DEEP FLOW',this)">45 min</button>
+      <button class="preset-btn" onclick="setPreset(60,'FULL BLOCK',this)">60 min</button>
+      <button class="preset-btn" onclick="setPreset(5,'SHORT BREAK',this)">5 min ↩</button>
+    </div>
+    <div class="timer-controls">
+      <button class="btn-primary" id="startBtn" onclick="toggleTimer()">START</button>
+      <button class="btn-ghost" onclick="resetTimer()">RESET</button>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </div>
+
+  <!-- Triggers -->
+  <div class="section-title">Block triggers</div>
+  <div class="triggers-grid" id="triggersGrid">
+    <!-- populated by JS -->
+  </div>
+
+  <!-- Intentions -->
+  <div class="section-title">Set intentions</div>
+  <div class="intentions-list" id="intentionsList"></div>
+  <div class="add-row">
+    <input class="add-input" id="intentionInput" placeholder="What will you focus on?" maxlength="80"
+      onkeydown="if(event.key==='Enter') addIntention()"/>
+    <button class="btn-add" onclick="addIntention()">+ ADD</button>
+  </div>
+
+  <!-- Journal -->
+  <div class="section-title" style="margin-top:28px;">Detox journal</div>
+  <textarea class="journal-area" id="journalArea"
+    placeholder="How are you feeling? What urges came up? What did you notice without the noise..."></textarea>
+  <div class="journal-save" id="journalSave" onclick="saveJournal()">SAVE ENTRY →</div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ─── State ───────────────────────────────────────────────────────────────
+  let state = JSON.parse(localStorage.getItem('detox_state') || 'null') || {
+    streak: 0,
+    sessions: 0,
+    minutesFocused: 0,
+    lastDate: '',
+    intentions: [],
+    journal: '',
+    blocked: [],
+  };
+
+  const TRIGGERS = [
+    'Social media','Short-form video','News feed','Online shopping',
+    'Messaging apps','Streaming','Gaming','Podcasts / Music',
+  ];
+
+  let timerDuration = 25 * 60;
+  let timerRemaining = timerDuration;
+  let timerRunning = false;
+  let timerInterval = null;
+  let sessionStartMinutes = 0;
+
+  // ─── Init ─────────────────────────────────────────────────────────────────
+  function init() {
+    const today = new Date().toDateString();
+    if (state.lastDate !== today) {
+      // reset daily stats but keep streak logic
+      if (state.lastDate === new Date(Date.now() - 86400000).toDateString()) {
+        state.streak += 1;
+      } else if (state.lastDate !== '') {
+        state.streak = 0;
+      }
+      state.sessions = 0;
+      state.minutesFocused = 0;
+      state.lastDate = today;
+      save();
+    }
+    renderStats();
+    renderTriggers();
+    renderIntentions();
+    document.getElementById('journalArea').value = state.journal || '';
+  }
+
+  // ─── Timer ────────────────────────────────────────────────────────────────
+  function setPreset(mins, label, btn) {
+    if (timerRunning) return;
+    document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    timerDuration = mins * 60;
+    timerRemaining = timerDuration;
+    document.getElementById('timerMode').textContent = label;
+    updateDisplay();
+    document.getElementById('progressBar').style.width = '0%';
+  }
+
+  function toggleTimer() {
+    if (timerRunning) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      document.getElementById('startBtn').textContent = 'RESUME';
+      document.getElementById('timerDisplay').classList.remove('running');
+      document.getElementById('timerBlock').classList.remove('active');
+    } else {
+      if (timerRemaining === timerDuration) sessionStartMinutes = timerDuration / 60;
+      timerRunning = true;
+      document.getElementById('startBtn').textContent = 'PAUSE';
+      document.getElementById('timerDisplay').classList.add('running');
+      document.getElementById('timerBlock').classList.add('active');
+      timerInterval = setInterval(tick, 1000);
+    }
+  }
+
+  function tick() {
+    timerRemaining--;
+    updateDisplay();
+    const pct = ((timerDuration - timerRemaining) / timerDuration) * 100;
+    document.getElementById('progressBar').style.width = pct + '%';
+    if (timerRemaining <= 0) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      onSessionComplete();
+    }
+  }
+
+  function onSessionComplete() {
+    state.sessions++;
+    state.minutesFocused += Math.round(sessionStartMinutes);
+    if (state.sessions >= 1 && state.streak === 0) state.streak = 1;
+    save();
+    renderStats();
+    document.getElementById('startBtn').textContent = 'START';
+    document.getElementById('timerDisplay').classList.remove('running');
+    document.getElementById('timerBlock').classList.remove('active');
+    showToast('SESSION COMPLETE — WELL DONE 🎯');
+    timerRemaining = timerDuration;
+    updateDisplay();
+    document.getElementById('progressBar').style.width = '0%';
+  }
+
+  function resetTimer() {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    timerRemaining = timerDuration;
+    document.getElementById('startBtn').textContent = 'START';
+    document.getElementById('timerDisplay').classList.remove('running');
+    document.getElementById('timerBlock').classList.remove('active');
+    document.getElementById('progressBar').style.width = '0%';
+    updateDisplay();
+  }
+
+  function updateDisplay() {
+    const m = Math.floor(timerRemaining / 60).toString().padStart(2,'0');
+    const s = (timerRemaining % 60).toString().padStart(2,'0');
+    document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+  }
+
+  // ─── Triggers ─────────────────────────────────────────────────────────────
+  function renderTriggers() {
+    const grid = document.getElementById('triggersGrid');
+    grid.innerHTML = '';
+    TRIGGERS.forEach(t => {
+      const blocked = state.blocked.includes(t);
+      const el = document.createElement('div');
+      el.className = 'trigger-item' + (blocked ? ' blocked' : '');
+      el.innerHTML = `<div class="trigger-dot"></div><span class="trigger-name">${t}</span>`;
+      el.onclick = () => toggleTrigger(t);
+      grid.appendChild(el);
+    });
+    document.getElementById('blockedVal').textContent = state.blocked.length;
+  }
+
+  function toggleTrigger(t) {
+    const idx = state.blocked.indexOf(t);
+    if (idx === -1) {
+      state.blocked.push(t);
+      showToast(`${t.toUpperCase()} BLOCKED`);
+    } else {
+      state.blocked.splice(idx, 1);
+    }
+    save();
+    renderTriggers();
+  }
+
+  // ─── Intentions ───────────────────────────────────────────────────────────
+  function addIntention() {
+    const input = document.getElementById('intentionInput');
+    const val = input.value.trim();
+    if (!val) return;
+    state.intentions.push({ text: val, done: false, id: Date.now() });
+    input.value = '';
+    save();
+    renderIntentions();
+  }
+
+  function toggleIntention(id) {
+    const item = state.intentions.find(i => i.id === id);
+    if (item) item.done = !item.done;
+    save();
+    renderIntentions();
+  }
+
+  function renderIntentions() {
+    const list = document.getElementById('intentionsList');
+    list.innerHTML = '';
+    if (!state.intentions.length) {
+      list.innerHTML = `<div style="color:var(--muted);font-size:0.7rem;letter-spacing:0.1em;padding:12px 0;">No intentions yet — set one above.</div>`;
+      return;
+    }
+    state.intentions.forEach(item => {
+      const el = document.createElement('div');
+      el.className = 'intention-item' + (item.done ? ' done' : '');
+      el.innerHTML = `<div class="check-box">${item.done ? '✓' : ''}</div><span class="intention-text">${item.text}</span>`;
+      el.onclick = () => toggleIntention(item.id);
+      list.appendChild(el);
+    });
+  }
+
+  // ─── Journal ──────────────────────────────────────────────────────────────
+  function saveJournal() {
+    state.journal = document.getElementById('journalArea').value;
+    save();
+    const el = document.getElementById('journalSave');
+    el.textContent = 'SAVED ✓';
+    el.classList.add('saved');
+    setTimeout(() => { el.textContent = 'SAVE ENTRY →'; el.classList.remove('saved'); }, 2000);
+  }
+
+  // ─── Stats ────────────────────────────────────────────────────────────────
+  function renderStats() {
+    document.getElementById('streakNum').textContent = state.streak;
+    document.getElementById('sessionsVal').textContent = state.sessions;
+    document.getElementById('minutesVal').textContent = state.minutesFocused;
+    document.getElementById('blockedVal').textContent = state.blocked.length;
+  }
+
+  // ─── Toast ────────────────────────────────────────────────────────────────
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // ─── Persist ──────────────────────────────────────────────────────────────
+  function save() { localStorage.setItem('detox_state', JSON.stringify(state)); }
+
+  init();
+</script>
+</body>
+</html>
